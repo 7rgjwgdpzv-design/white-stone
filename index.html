@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Белый камень">
+<meta name="theme-color" content="#0e0f12">
+<title>Белый камень</title>
+<style>
+  :root {
+    --bg: #0e0f12;
+    --surface: #15171c;
+    --surface-2: #1c1f26;
+    --surface-3: #232731;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #e4e6eb;
+    --muted: #8f96a3;
+    --danger: #b56168;
+    --ok: #7fa692;
+    --accent: #8ea1b8;
+    --accent-soft: rgba(142, 161, 184, 0.14);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, 'New York', 'Times New Roman', serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+
+    --read-font: var(--font-sans);
+    --read-size: 16.5px;
+    --read-lh: 1.66;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 220px;
+    background: radial-gradient(ellipse 80% 100% at 50% -20%, var(--accent-soft), transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.6s ease;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
+
+  svg.ic {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: 0 0 auto;
+  }
+
+  /* ===== STICKY TOP BAR ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(14, 15, 18, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding-top: max(8px, var(--safe-top));
+  }
+  .topbar.hidden { display: none; }
+
+  .topbar-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 4px 10px 8px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .topbar-pill {
+    text-align: center;
+    min-width: 0;
+    padding: 0 4px;
+  }
+  .topbar-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tb-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 550;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .tb-btn:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .tb-btn:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+  .tb-btn .lbl { display: inline; }
+  @media (max-width: 430px) {
+    .tb-btn.icon-sm .lbl { display: none; }
+    .tb-btn.icon-sm { padding: 0; width: 42px; min-width: 42px; }
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.32s ease, background 0.5s ease;
+  }
+
+  /* ===== READING STREAM ===== */
+  .main {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 16px 16px calc(150px + var(--safe-bottom));
+  }
+
+  .fade-in {
+    animation: fadeUp 0.24s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn-primary, .btn-secondary {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+  }
+  .btn-primary {
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--surface-3); }
+  .btn-primary:disabled {
+    opacity: 0.42;
+    border-color: var(--border);
+    cursor: default;
+  }
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 550;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+  .btn-danger {
+    border-color: rgba(181, 97, 104, 0.45);
+    color: #d79aa0;
+  }
+  .btn-caption {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    margin: 5px 0 0;
+  }
+
+  /* ===== START HUB ===== */
+  .hub-wrap { padding-top: max(12px, var(--safe-top)); }
+  .hub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 18px 20px;
+  }
+  .hub-kicker {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+  .hub-title {
+    font-size: 30px;
+    line-height: 1.12;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    margin: 0 0 6px;
+    color: var(--text);
+  }
+  .hub-sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 0 0 18px;
+    line-height: 1.45;
+  }
+
+  .files-bar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 16px;
+  }
+  .files-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .files-bar-head strong { color: var(--text); }
+  .files-track {
+    width: 100%;
+    height: 5px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .files-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .hub-stack { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+
+  .act-group { margin-top: 14px; }
+  .act-label {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 0 0 7px;
+  }
+  .ch-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 420px) {
+    .ch-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .ch-cell {
+    min-height: 48px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .ch-cell .code {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+  .ch-cell .st {
+    font-size: 9.5px;
+    color: var(--muted);
+    opacity: 0.75;
+  }
+  .ch-cell.missing { opacity: 0.45; cursor: default; }
+  .ch-cell.error { border-color: rgba(181, 97, 104, 0.5); }
+  .ch-cell.error .st { color: var(--danger); opacity: 1; }
+  .ch-cell.loaded { border-color: rgba(142, 161, 184, 0.4); }
+  .ch-cell.loaded .code { color: var(--text); }
+  .ch-cell.loaded .st { color: var(--accent); opacity: 1; }
+  .ch-cell.active { border-color: var(--accent); background: var(--accent-soft); }
+  .ch-cell.active .code { color: var(--text); }
+  .ch-cell.active .st { color: var(--accent); opacity: 1; }
+  .ch-cell.done { border-color: rgba(127, 166, 146, 0.45); }
+  .ch-cell.done .code { color: var(--text); }
+  .ch-cell.done .st { color: var(--ok); opacity: 1; }
+
+  .hub-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .hub-tools .btn-secondary { font-size: 13px; padding: 10px 8px; }
+  .manual-link-wrap { text-align: center; margin-top: 12px; }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .link-btn:hover { color: var(--text); }
+
+  /* ===== DEMO PILL ===== */
+  .demo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(142, 161, 184, 0.35);
+    padding: 5px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  /* ===== SCENE BANNERS ===== */
+  .banner {
+    width: 100%;
+    height: 158px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: #111318;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .banner svg { width: 100%; height: 100%; display: block; }
+  .banner-meta {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .banner-tag {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(228, 230, 235, 0.9);
+    background: rgba(14, 15, 18, 0.72);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes driftSlow {
+      0%, 100% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.9; }
+    }
+    @keyframes sweepBeam {
+      0%, 100% { transform: rotate(-16deg); opacity: 0.25; }
+      50% { transform: rotate(18deg); opacity: 0.45; }
+    }
+    .anim-drift { animation: driftSlow 14s ease-in-out infinite; }
+    .anim-pulse { animation: pulseSoft 4.2s ease-in-out infinite; }
+    .anim-beam { transform-origin: 300px 58px; animation: sweepBeam 9s ease-in-out infinite; }
+  }
+
+  /* ===== CAST STRIP ===== */
+  .cast-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 2px 1px 10px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cast-strip::-webkit-scrollbar { display: none; }
+  .cast-chip {
+    flex: 0 0 auto;
+    min-height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px 4px 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .cast-chip:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .cast-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1.5px solid var(--c, var(--accent));
+    color: var(--c, var(--accent));
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cast-name { font-size: 12.2px; font-weight: 600; color: var(--text); display: block; text-align: left; }
+  .cast-sub { font-size: 10.2px; color: var(--muted); display: block; text-align: left; }
+
+  /* ===== SCENE HEADER & PROSE ===== */
+  .scene-head {
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .scene-kicker {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--accent);
+    margin: 0 0 5px;
+    font-weight: 600;
+  }
+  .scene-title {
+    font-size: 22px;
+    line-height: 1.24;
+    font-weight: 650;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .prose {
+    font-family: var(--read-font);
+    font-size: var(--read-size);
+    line-height: var(--read-lh);
+    color: #d7dbe2;
+  }
+  .prose p.narration { margin: 0 0 1.05em; text-wrap: pretty; }
+  .prose p.wardrobe-note {
+    margin: 0 0 1.1em;
+    padding: 9px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 2.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: calc(var(--read-size) - 0.8px);
+    color: #c5cbd5;
+  }
+  .prose p.thought {
+    margin: 0.6em 0 1.05em;
+    padding-left: 14px;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.14);
+    font-style: italic;
+    color: #b4bcc8;
+  }
+  .prose .sfx {
+    margin: 1.1em 0;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .prose .transition {
+    margin: 1.4em 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .prose .transition::before, .prose .transition::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Dialogue styles */
+  .dialogue { margin: 12px 0 14px; }
+  .dialogue-who {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--d-color, var(--accent));
+    margin-bottom: 3px;
+  }
+  .dialogue-who .tone { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .dialogue-text { color: var(--text); }
+
+  body.dlg-line .dialogue {
+    padding: 9px 13px;
+    border-left: 2.5px solid var(--d-color, var(--accent));
+    background: rgba(255, 255, 255, 0.018);
+    border-radius: 0 8px 8px 0;
+  }
+  body.dlg-tint .dialogue {
+    padding: 10px 13px;
+    border-left: 2.5px solid var(--d-color, var(--accent));
+    background: color-mix(in srgb, var(--d-color, #8ea1b8) 10%, transparent);
+    border-radius: 0 10px 10px 0;
+  }
+  body.dlg-off .dialogue { margin: 0 0 1.02em; }
+  body.dlg-off .dialogue-who {
+    display: inline;
+    font-size: calc(var(--read-size) - 0.5px);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-right: 6px;
+  }
+  body.dlg-off .dialogue-who::after { content: ":"; }
+  body.dlg-off .dialogue-text { display: inline; }
+
+  /* Inline cards: clue / reveal / mark */
+  .event-card {
+    margin: 14px 0;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+  }
+  .event-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .event-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .event-text { font-size: 13px; line-height: 1.48; color: var(--muted); }
+
+  /* Inline Micro-choice */
+  .micro-box {
+    margin: 16px 0;
+    padding: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--font-sans);
+  }
+  .micro-prompt { font-size: 12.5px; color: var(--muted); margin-bottom: 9px; font-weight: 500; }
+  .micro-opts { display: flex; flex-direction: column; gap: 7px; }
+  .micro-btn {
+    width: 100%;
+    min-height: 48px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 13.5px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .micro-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .micro-btn .sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .micro-picked {
+    font-size: 11.5px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .micro-body { font-family: var(--read-font); font-size: calc(var(--read-size) - 0.3px); line-height: var(--read-lh); }
+
+  /* Interactive SVG Hotspot */
+  .hotspot-card {
+    margin: 18px 0 20px;
+    padding: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    font-family: var(--font-sans);
+  }
+  .hotspot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .hotspot-title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .hotspot-count { font-size: 11.5px; color: var(--muted); }
+  .hotspot-hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+  .hotspot-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .hs-node { cursor: pointer; }
+  .hotspot-info {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-left: 2.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+  }
+  .hotspot-info-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .hotspot-info-text { font-size: 13px; line-height: 1.48; color: #c7cdd7; }
+
+  /* ===== BOTTOM CHOICES ===== */
+  .choices-wrap {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .choices-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .choices-list { display: flex; flex-direction: column; gap: 9px; }
+  .choice-btn {
+    width: 100%;
+    min-height: 54px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  }
+  .choice-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
+  .choice-btn:active:not(:disabled) { transform: scale(0.99); }
+  .choice-btn.locked { opacity: 0.5; cursor: not-allowed; }
+  .choice-tag {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(142, 161, 184, 0.28);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .choice-btn.locked .choice-tag { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+  .choice-text { font-size: 14.5px; line-height: 1.42; color: var(--text); }
+
+  /* ===== CHAPTER END CARD ===== */
+  .end-card {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 22px 18px;
+  }
+  .end-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  .end-stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .end-stat-lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .end-stat-val { font-size: 17px; font-weight: 650; color: var(--text); margin-top: 3px; }
+
+  /* ===== BOTTOM-SHEET DRAWERS ===== */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 7, 10, 0.78);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    max-height: 86vh;
+    max-height: 86dvh;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    z-index: 70;
+    transform: translateY(102%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--safe-bottom);
+  }
+  .sheet.open { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    margin: 9px auto 2px;
+    flex: 0 0 auto;
+  }
+  .sheet-head {
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .sheet-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .tab-btn {
+    min-height: 40px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+  .tab-btn.active { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+
+  .sheet-body {
+    padding: 14px 16px 28px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1 1 auto;
+  }
+
+  .card-in {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px;
+  }
+  .card-in h3 {
+    margin: 0 0 9px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    font-weight: 650;
+  }
+
+  /* Stat dual bars */
+  .axis-row { margin-bottom: 12px; }
+  .axis-row:last-child { margin-bottom: 0; }
+  .axis-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .axis-head strong { color: var(--text); }
+  .axis-sub { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 2px; }
+  .dual-bar {
+    height: 7px;
+    width: 100%;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+  .dual-l { background: #7d8e99; height: 100%; transition: width 0.28s ease; }
+  .dual-r { background: var(--accent); height: 100%; transition: width 0.28s ease; }
+
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.8px;
+  }
+  .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .kv-k { color: var(--muted); }
+  .kv-v { color: var(--text); text-align: right; font-weight: 500; }
+
+  /* Wardrobe */
+  .wardrobe-svg-box {
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+  }
+  .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  .outfit-item {
+    width: 100%;
+    min-height: 52px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 7px;
+  }
+  .outfit-item:last-child { margin-bottom: 0; }
+  .outfit-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .outfit-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .outfit-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .outfit-cat { font-size: 10.5px; color: var(--muted); background: var(--surface-2); padding: 2px 7px; border-radius: 6px; }
+  .outfit-new { font-size: 10px; color: var(--ok); border: 1px solid rgba(127, 166, 146, 0.45); padding: 1px 6px; border-radius: 6px; }
+  .outfit-desc { font-size: 11.8px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  /* Characters list */
+  .hero-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+  }
+  .hero-item:hover { background: var(--surface-2); }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hero-name { font-size: 13.5px; font-weight: 600; }
+  .hero-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .hero-badge.dead { color: var(--danger); border-color: rgba(181, 97, 104, 0.4); }
+  .hero-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+
+  /* Settings rows */
+  .set-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-row:first-child { padding-top: 0; }
+  .chk-lbl { display: flex; align-items: center; gap: 9px; color: var(--text); cursor: pointer; min-height: 40px; }
+  .chk-lbl input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  .code-ta {
+    width: 100%;
+    min-height: 110px;
+    background: #0b0c0f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #b5bcc8;
+    resize: vertical;
+  }
+
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .diag-cell {
+    padding: 5px 7px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .diag-cell.loaded { border-color: rgba(127, 166, 146, 0.45); color: var(--ok); }
+  .diag-cell.missing { color: var(--muted); opacity: 0.65; }
+  .diag-cell.error { border-color: rgba(181, 97, 104, 0.5); color: var(--danger); }
+
+  .slot-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .slot-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+  .slot-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(18px);
+    background: rgba(28, 31, 38, 0.96);
+    border: 1px solid rgba(142, 161, 184, 0.45);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 550;
+    z-index: 95;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="dlg-line">
+
+<header class="topbar hidden" id="topbar">
+  <div class="topbar-inner">
+    <button class="tb-btn" id="backBtn" type="button" disabled aria-label="Назад">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      <span class="lbl">Назад</span>
+    </button>
+    <div class="topbar-pill">
+      <div class="topbar-title" id="tbTitle">Белый камень</div>
+      <div class="topbar-sub" id="tbSub"></div>
+    </div>
+    <div class="topbar-actions">
+      <button class="tb-btn icon-sm" id="wardrobeBtn" type="button" aria-label="Гардероб">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 4a2 2 0 1 1 1.7 3L12 8l9 5.5v1.5H3v-1.5L12 8"/></svg>
+        <span class="lbl">Образ</span>
+      </button>
+      <button class="tb-btn icon-sm" id="memoryBtn" type="button" aria-label="Память">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="lbl">Память</span>
+      </button>
+      <button class="tb-btn icon-sm" id="hubBtn" type="button" aria-label="Меню">
+        <svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <span class="lbl">Меню</span>
+      </button>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+</header>
+
+<main class="main" id="app"></main>
+
+<input type="file" id="manualFileInput" accept=".js" multiple class="hidden">
+<input type="file" id="importSaveInput" accept=".json,application/json" class="hidden">
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="backdrop" id="backdrop"></div>
+
+<aside class="sheet" id="sheet" aria-modal="true" role="dialog">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">Панель</h2>
+    <button class="tb-btn" type="button" id="sheetClose">Закрыть</button>
+  </div>
+  <div class="sheet-tabs hidden" id="sheetTabs">
+    <button class="tab-btn active" type="button" data-tab="roman">Роман</button>
+    <button class="tab-btn" type="button" data-tab="heroes">Герои</button>
+    <button class="tab-btn" type="button" data-tab="world">Дело & Мир</button>
+    <button class="tab-btn" type="button" data-tab="options">Журнал</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</aside>
+
+<script>
+(function () {
+  "use strict";
+
+  const AUTO_KEY = "ws_engine_v2_auto";
+  const SLOTS_KEY = "ws_engine_v2_slots";
+  const PREFS_KEY = "ws_engine_v2_prefs";
+  const MAX_UNDO = 60;
+
+  /* ===== 21 CHAPTER SLOTS ===== */
+  const CHAPTER_SLOTS = [];
+  for (let i = 1; i <= 20; i++) {
+    const num = String(i).padStart(2, "0");
+    CHAPTER_SLOTS.push({
+      id: "ch" + num,
+      file: "./ch" + num + ".js",
+      code: num,
+      act: i <= 6 ? 1 : i <= 14 ? 2 : 3
+    });
+  }
+  CHAPTER_SLOTS.push({ id: "epilogue", file: "./epilogue.js", code: "ЭП", act: 4 });
+
+  /* ===== BASE OUTFITS ===== */
+  const BASE_OUTFITS = {
+    bomber_2026: {
+      id: "bomber_2026",
+      name: "Кожаный бомбер (2026)",
+      cat: "Уличная",
+      desc: "Чёрный оверсайз кожаный бомбер, светлая футболка с тёмным принтом, широкие штаны с полосами, массивные кроссы.",
+      inline: "в чёрном кожаном бомбере оверсайз поверх светлой футболки и широких брюках",
+      color: "#1b1c20",
+      style: "bomber"
+    },
+    suede_2026: {
+      id: "suede_2026",
+      name: "Замшевая зипка (2026)",
+      cat: "Уличная",
+      desc: "Чёрная замшевая куртка на молнии, чёрная футболка, широкие выстиранные джинсы, белые кеды.",
+      inline: "в чёрной замшевой зипке и широких выстиранных джинсах",
+      color: "#252220",
+      style: "zip"
+    },
+    tactical_black: {
+      id: "tactical_black",
+      name: "Тактический сет",
+      cat: "Полевая",
+      desc: "Чёрный плотный верх на молнии, разгрузка с потёртым номером 4036199, тактические штаны, беспалые перчатки.",
+      inline: "в плотном чёрном тактическом сете с разгрузкой и беспалыми перчатками",
+      color: "#1d2128",
+      style: "tactical"
+    },
+    tactical_camo: {
+      id: "tactical_camo",
+      name: "Полевой камуфляж",
+      cat: "Полевая",
+      desc: "Чёрный верх на молнии, тёмный камуфляж карго, тактический пояс, беспалые перчатки.",
+      inline: "в чёрном тактическом верхе и тёмных камуфляжных карго",
+      color: "#232624",
+      style: "tactical"
+    },
+    long_coat: {
+      id: "long_coat",
+      name: "Тёмное пальто",
+      cat: "Городская",
+      desc: "Структурное чёрное пальто, водолазка, прямые брюки, тяжёлые ботинки.",
+      inline: "в длинном структурном чёрном пальто поверх водолазки",
+      color: "#17181d",
+      style: "coat"
+    },
+    street_hoodie: {
+      id: "street_hoodie",
+      name: "Графитовый оверсайз",
+      cat: "Уличная",
+      desc: "Плотное графитовое худи без принтов, широкие карго, тёмные кроссы.",
+      inline: "в плотном графитовом худи оверсайз и широких карго",
+      color: "#2e333c",
+      style: "hoodie"
+    },
+    dark_shirt: {
+      id: "dark_shirt",
+      name: "Чёрная рубашка",
+      cat: "Городская",
+      desc: "Плотная чёрная рубашка с закатанными рукавами (видно шрамы на предплечьях), тёмные брюки.",
+      inline: "в плотной чёрной рубашке с закатанными рукавами",
+      color: "#1f222a",
+      style: "shirt"
+    },
+    home_set: {
+      id: "home_set",
+      name: "Домашний сет",
+      cat: "Дом",
+      desc: "Мягкая чёрная футболка, свободные тёмные штаны.",
+      inline: "в мягкой чёрной футболке и свободных тёмных штанах",
+      color: "#21252d",
+      style: "tee"
+    }
+  };
+
+  /* ===== 21 CHARACTERS ===== */
+  function createInitialChars() {
+    return {
+      roman:    { id: "roman",    name: "Роман",     mono: "Р",  color: "#9aa7b8", met: true,  alive: true, rel: 0, route: "self",        routeLabel: "Главный герой",           group: "Остров",         notes: [], romanceState: "" },
+      cain:     { id: "cain",     name: "Каин",      mono: "К",  color: "#b7c4d6", met: true,  alive: true, rel: 0, route: "main_branch", routeLabel: "Основная ветка",          group: "Остров",         notes: [], romanceState: "" },
+      mimi:     { id: "mimi",     name: "Мими",      mono: "М",  color: "#c9909b", met: false, alive: true, rel: 0, route: "main_branch", routeLabel: "Основная ветка",          group: "Верх / Демоны",  notes: [], romanceState: "" },
+      audrey:   { id: "audrey",   name: "Одри",      mono: "О",  color: "#c8b498", met: false, alive: true, rel: 0, route: "open_branch", routeLabel: "Возможная ветка",         group: "Астрея",         notes: [], romanceState: "" },
+      yan:      { id: "yan",      name: "Ян",        mono: "Я",  color: "#93b39f", met: true,  alive: true, rel: 0, route: "open_branch", routeLabel: "Возможная ветка",         group: "Отряд",          notes: [], romanceState: "" },
+      david:    { id: "david",    name: "Давид",     mono: "Дв", color: "#b88c91", met: false, alive: true, rel: 0, route: "open_branch", routeLabel: "Возможная ветка",         group: "Астрея",         notes: [], romanceState: "" },
+      dmitry:   { id: "dmitry",   name: "Дмитрий",   mono: "Дм", color: "#95a699", met: true,  alive: true, rel: 0, route: "open_branch", routeLabel: "Возможная ветка",         group: "Отряд",          notes: [], romanceState: "" },
+      malbonte: { id: "malbonte", name: "Мальбонте", mono: "Мб", color: "#a88a8c", met: false, alive: true, rel: 0, route: "fling",       routeLabel: "Интрижка / напряжение",   group: "Верх / Совет",   notes: [], romanceState: "" },
+      vicky:    { id: "vicky",    name: "Вики",      mono: "В",  color: "#a6b2c2", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Верх / Совет",   notes: [], romanceState: "" },
+      lucifer:  { id: "lucifer",  name: "Люцифер",   mono: "Л",  color: "#b58c7e", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Верх / Совет",   notes: [], romanceState: "" },
+      dino:     { id: "dino",     name: "Дино",      mono: "Дн", color: "#c7c1a5", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Верх / Совет",   notes: [], romanceState: "" },
+      anna:     { id: "anna",     name: "Анна",      mono: "Ан", color: "#b89c9e", met: true,  alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Женский корпус", notes: [], romanceState: "" },
+      greg:     { id: "greg",     name: "Грег",      mono: "Г",  color: "#b3a58c", met: true,  alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Отряд",          notes: [], romanceState: "" },
+      lester:   { id: "lester",   name: "Лестер",    mono: "Лс", color: "#929aa6", met: true,  alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Отряд",          notes: [], romanceState: "" },
+      noah:     { id: "noah",     name: "Ноа",       mono: "Н",  color: "#8ea39a", met: true,  alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Отряд",          notes: [], romanceState: "" },
+      anhea:    { id: "anhea",    name: "Анхея",     mono: "Ах", color: "#a29ab3", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Женский корпус", notes: [], romanceState: "" },
+      pileon:   { id: "pileon",   name: "Пилеон",    mono: "П",  color: "#8b9aa8", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Женский корпус", notes: [], romanceState: "" },
+      michael:  { id: "michael",  name: "Микаэль",   mono: "Мк", color: "#cbd0d8", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Астрея",         notes: [], romanceState: "" },
+      raphael:  { id: "raphael",  name: "Рафаэль",   mono: "Рф", color: "#a8b8b2", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Астрея",         notes: [], romanceState: "" },
+      cassiel:  { id: "cassiel",  name: "Кассиэль",  mono: "Кс", color: "#8f99a3", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Астрея",         notes: [], romanceState: "" },
+      malek:    { id: "malek",    name: "Малек",     mono: "Мл", color: "#9e8d9e", met: false, alive: true, rel: 0, route: "friend",      routeLabel: "Дружба / союзник",        group: "Астрея",         notes: [], romanceState: "" }
+    };
+  }
+
+  function createFreshState() {
+    return {
+      screen: "hub", // hub | scene | chapter_end
+      chapterId: null,
+      sceneId: null,
+      completedChapters: [],
+      stats: {
+        detachment: 0,
+        involvement: 0,
+        bloodlust: 0,
+        power: 0,
+        balance_control: 0,
+        balance_chaos: 0,
+        fear: 0,
+        authority: 0
+      },
+      identity: {
+        name: "Роман",
+        surname: null,
+        patronymic: null,
+        birthdate: null,
+        code: null,
+        origin: null,
+        wings: "no",
+        appearance: "Высокий, мощный, бледный. Светло-серые глаза, тёмная растрёпанная чёлка, старые шрамы на предплечьях и запястьях (без татуировок), короткие некрашеные ногти, тяжёлая аура.",
+        home: "Отдельный дом на острове",
+        status: "Бессмертный · Отголосок Баланса · Источник Книги не активен"
+      },
+      outfit: { look: "tactical_black", balaclava: "off", topState: "closed" },
+      chars: createInitialChars(),
+      flags: [],
+      clues: [],
+      marks: [],
+      log: [],
+      triggeredBlocks: {},
+      microChoices: {},
+      inspectedNodes: {},
+      unlockedOutfits: []
+    };
+  }
+
+  function createDefaultPrefs() {
+    return {
+      font: "sans",
+      size: 16.5,
+      lh: 1.66,
+      dialogueStyle: "line",
+      showStatHints: true,
+      showRouteTags: true,
+      soundOn: false
+    };
+  }
+
+  /* ===== RUNTIME MEMORY ===== */
+  const chapters = {};
+  const fileStatus = {};
+  CHAPTER_SLOTS.forEach(s => { fileStatus[s.id] = "missing"; });
+
+  let state = createFreshState();
+  let prefs = createDefaultPrefs();
+  let undoStack = [];
+  let demoMode = false;
+  let demoState = null;
+  let demoUndo = [];
+
+  let activeSheet = null; // wardrobe | memory | dossier | saves | chapter_confirm
+  let memoryTab = "roman";
+  let heroFilter = "all";
+  let activeDossierId = null;
+  let pendingChapterId = null;
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (raw) prefs = Object.assign(createDefaultPrefs(), JSON.parse(raw));
+    } catch (e) {}
+  }
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+  function loadAuto() {
+    try {
+      const raw = localStorage.getItem(AUTO_KEY);
+      if (!raw) return false;
+      const p = JSON.parse(raw);
+      if (!p || !p.state) return false;
+      state = hydrateState(p.state);
+      undoStack = Array.isArray(p.undo) ? p.undo.slice(-MAX_UNDO) : [];
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function saveAuto() {
+    if (demoMode) return;
+    try {
+      localStorage.setItem(AUTO_KEY, JSON.stringify({ v: 2, ts: Date.now(), state, undo: undoStack.slice(-MAX_UNDO) }));
+    } catch (e) {}
+  }
+  function getSlots() {
+    try {
+      const raw = localStorage.getItem(SLOTS_KEY);
+      return raw ? JSON.parse(raw) : [null, null, null];
+    } catch (e) { return [null, null, null]; }
+  }
+  function saveSlots(arr) {
+    try { localStorage.setItem(SLOTS_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+
+  function hydrateState(raw) {
+    const base = createFreshState();
+    const out = Object.assign(base, raw);
+    out.stats = Object.assign(base.stats, raw.stats || {});
+    out.identity = Object.assign(base.identity, raw.identity || {});
+    out.outfit = Object.assign(base.outfit, raw.outfit || {});
+    const freshChars = createInitialChars();
+    if (raw.chars) {
+      Object.keys(freshChars).forEach(k => {
+        if (raw.chars[k]) freshChars[k] = Object.assign(freshChars[k], raw.chars[k]);
+      });
+    }
+    out.chars = freshChars;
+    out.flags = Array.isArray(raw.flags) ? raw.flags : [];
+    out.clues = Array.isArray(raw.clues) ? raw.clues : [];
+    out.marks = Array.isArray(raw.marks) ? raw.marks : [];
+    out.log = Array.isArray(raw.log) ? raw.log : [];
+    out.completedChapters = Array.isArray(raw.completedChapters) ? raw.completedChapters : [];
+    out.triggeredBlocks = raw.triggeredBlocks || {};
+    out.microChoices = raw.microChoices || {};
+    out.inspectedNodes = raw.inspectedNodes || {};
+    out.unlockedOutfits = Array.isArray(raw.unlockedOutfits) ? raw.unlockedOutfits : [];
+    return out;
+  }
+
+  function curState() { return demoMode ? demoState : state; }
+  function curUndo() { return demoMode ? demoUndo : undoStack; }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+  function pushUndo() {
+    const st = curState();
+    const stack = curUndo();
+    stack.push(clone(st));
+    if (stack.length > MAX_UNDO) stack.shift();
+  }
+  function performUndo() {
+    const stack = curUndo();
+    if (!stack.length) return;
+    const prev = stack.pop();
+    if (demoMode) demoState = prev;
+    else { state = hydrateState(prev); saveAuto(); }
+    render(true);
+    toast("Шаг отменён");
+  }
+
+  /* ===== UTILITIES ===== */
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function fmtText(s) {
+    return esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  }
+  function allOutfitsMap() {
+    const map = Object.assign({}, BASE_OUTFITS);
+    Object.values(chapters).forEach(ch => {
+      if (ch && Array.isArray(ch.outfits)) {
+        ch.outfits.forEach(o => {
+          if (o && o.id) map[o.id] = Object.assign({ isNew: true, cat: "Глава", color: "#20242c", style: "tactical" }, o);
+        });
+      }
+    });
+    return map;
+  }
+  function wardrobeNoteText(st) {
+    const map = allOutfitsMap();
+    const o = map[st.outfit.look] || BASE_OUTFITS.tactical_black;
+    const b = st.outfit.balaclava === "on" ? "чёрная балаклава закрывала нижнюю часть лица" :
+              st.outfit.balaclava === "neck" ? "балаклава была спущена на шею" : "лицо оставалось полностью открытым";
+    const t = st.outfit.topState === "off" ? "без верхнего слоя, старые шрамы на руках и плечах оставались на виду" :
+              st.outfit.topState === "open" ? "верх сидел расстёгнутым и свободно" : "верх был собран и застёгнут";
+    return `Роман стоял ровно, ${o.inline}; ${t}, а ${b}.`;
+  }
+
+  /* ===== TOAST ===== */
+  let toastTimer = null;
+  const toastEl = document.getElementById("toast");
+  function toast(msg) {
+    if (!msg) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  /* ===== DYNAMIC AURA & PATH PROFILE ===== */
+  function computeProfile(s) {
+    const st = s.stats;
+    let accent = "#8ea1b8";
+    let accentSoft = "rgba(142,161,184,0.14)";
+    if (st.bloodlust >= st.power + 3 && st.bloodlust >= 4) {
+      accent = "#a85f66"; accentSoft = "rgba(168,95,102,0.16)";
+    } else if (st.power >= st.bloodlust + 3 && st.power >= 4) {
+      accent = "#b59a6a"; accentSoft = "rgba(181,154,106,0.16)";
+    } else if (st.balance_chaos >= st.balance_control + 3 && st.balance_chaos >= 4) {
+      accent = "#887fa8"; accentSoft = "rgba(136,127,168,0.16)";
+    } else if (st.detachment >= st.involvement + 3 && st.detachment >= 4) {
+      accent = "#7d8e99"; accentSoft = "rgba(125,142,153,0.16)";
+    } else if (st.involvement >= st.detachment + 3 && st.involvement >= 4) {
+      accent = "#8ea5a0"; accentSoft = "rgba(142,165,160,0.16)";
+    }
+
+    const total = st.detachment + st.involvement + st.bloodlust + st.power + st.balance_control + st.balance_chaos + st.fear + st.authority;
+    let title = "Неопределённый контур";
+    let desc = "Характер ещё формируется — первые решения на острове зададут осанку, тон и вес имени.";
+    if (total >= 3) {
+      if (st.bloodlust > st.power && st.detachment >= st.involvement) {
+        title = "Холодный хищник";
+        desc = "Минимум лишних слов, жёсткая дистанция и готовность решать конфликты без пощады.";
+      } else if (st.bloodlust > st.power && st.involvement > st.detachment) {
+        title = "Кровавый защитник";
+        desc = "Подпускает своих близко, но за них отвечает силой и не останавливается перед кровью.";
+      } else if (st.power >= st.bloodlust && st.authority >= st.fear) {
+        title = "Свободный лидер";
+        desc = "Держит ровный тон на равных, отказывается быть чужой фигурой и опирается на вес собственного слова.";
+      } else if (st.power >= st.bloodlust && st.fear > st.authority) {
+        title = "Независимая угроза";
+        desc = "Свободу держит через давление и репутацию человека, с которым опасно спорить.";
+      } else if (st.balance_chaos > st.balance_control) {
+        title = "Трещина Баланса";
+        desc = "Тяжёлая аура всё чаще идёт на грани срыва, меняя воздух вокруг и реакцию сильных фигур.";
+      } else {
+        title = "Собранный наблюдатель";
+        desc = "Держит равновесие под давлением, сначала читает расстановку сил и лишь потом делает шаг.";
+      }
+    }
+    return { accent, accentSoft, title, desc };
+  }
+
+  function applyVisualPrefs() {
+    const p = computeProfile(curState());
+    document.documentElement.style.setProperty("--accent", p.accent);
+    document.documentElement.style.setProperty("--accent-soft", p.accentSoft);
+    document.documentElement.style.setProperty("--read-font", prefs.font === "serif" ? "var(--font-serif)" : "var(--font-sans)");
+    document.documentElement.style.setProperty("--read-size", prefs.size + "px");
+    document.documentElement.style.setProperty("--read-lh", String(prefs.lh));
+    document.body.classList.remove("dlg-off", "dlg-line", "dlg-tint");
+    document.body.classList.add("dlg-" + (prefs.dialogueStyle || "line"));
+  }
+
+  /* ===== EFFECTS ===== */
+  function applyEffects(eff, st) {
+    if (!eff) return;
+    if (eff.stats) {
+      Object.keys(eff.stats).forEach(k => {
+        if (typeof st.stats[k] === "number") st.stats[k] += eff.stats[k];
+      });
+    }
+    if (eff.rel) {
+      Object.keys(eff.rel).forEach(k => {
+        if (st.chars[k]) {
+          st.chars[k].rel += eff.rel[k];
+          st.chars[k].met = true;
+        }
+      });
+    }
+    if (Array.isArray(eff.flags)) eff.flags.forEach(f => { if (!st.flags.includes(f)) st.flags.push(f); });
+    if (Array.isArray(eff.clearFlags)) st.flags = st.flags.filter(f => !eff.clearFlags.includes(f));
+    if (eff.identity) Object.assign(st.identity, eff.identity);
+    if (eff.dossier) {
+      Object.keys(eff.dossier).forEach(id => {
+        if (st.chars[id]) {
+          st.chars[id].met = true;
+          const note = eff.dossier[id];
+          if (note && !st.chars[id].notes.includes(note)) st.chars[id].notes.push(note);
+        }
+      });
+    }
+    if (Array.isArray(eff.clues)) {
+      eff.clues.forEach(c => {
+        if (c && c.id && !st.clues.some(x => x.id === c.id)) st.clues.push(c);
+      });
+    }
+    if (Array.isArray(eff.marks)) {
+      eff.marks.forEach(m => {
+        const obj = typeof m === "string" ? { id: m, text: m } : m;
+        if (obj && !st.marks.some(x => x.id === obj.id)) st.marks.push(obj);
+      });
+    }
+    if (eff.charUpdates) {
+      Object.keys(eff.charUpdates).forEach(id => {
+        if (st.chars[id]) Object.assign(st.chars[id], eff.charUpdates[id]);
+      });
+    }
+    if (eff.romance) {
+      Object.keys(eff.romance).forEach(id => {
+        if (st.chars[id]) st.chars[id].romanceState = eff.romance[id];
+      });
+    }
+    if (Array.isArray(eff.fall)) {
+      eff.fall.forEach(id => { if (st.chars[id]) st.chars[id].alive = false; });
+    }
+    if (eff.log) st.log.push(eff.log);
+    if (eff.outfitSuggest && allOutfitsMap()[eff.outfitSuggest]) {
+      st.outfit.look = eff.outfitSuggest;
+    }
+    if (eff.toast) toast(eff.toast);
+  }
+
+  function checkCond(cond, st) {
+    if (!cond) return true;
+    if (typeof cond === "function") { try { return !!cond(st); } catch (e) { return false; } }
+    if (typeof cond === "string") return st.flags.includes(cond);
+    return true;
+  }
+
+  /* ===== WEB AUDIO (LAZY, OFF BY DEFAULT) ===== */
+  let audioCtx = null;
+  let audioGain = null;
+  function setSound(on) {
+    prefs.soundOn = !!on;
+    savePrefs();
+    if (on) {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          const osc = audioCtx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = 52;
+          const og = audioCtx.createGain();
+          og.gain.value = 0.025;
+          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < data.length; i++) {
+            last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+            data[i] = last;
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = "lowpass";
+          flt.frequency.value = 240;
+          audioGain = audioCtx.createGain();
+          audioGain.gain.value = 0.08;
+          osc.connect(og); og.connect(audioGain);
+          src.connect(flt); flt.connect(audioGain);
+          audioGain.connect(audioCtx.destination);
+          osc.start(); src.start();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        if (audioGain) audioGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.2);
+      } catch (e) { toast("Звук недоступен на устройстве"); }
+    } else if (audioGain && audioCtx) {
+      try { audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); } catch (e) {}
+    }
+  }
+
+  /* ===== CLIPBOARD ===== */
+  function copyText(text, cb) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => cb(true), () => fallbackCopy(text, cb));
+    } else {
+      fallbackCopy(text, cb);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    cb(ok);
+  }
+
+  /* ===== CHAPTER LOADER ===== */
+  function registerChapter(ch) {
+    if (!ch || !ch.id || !ch.scenes) return false;
+    chapters[ch.id] = ch;
+    fileStatus[ch.id] = "loaded";
+    if (activeSheet === null && state.screen === "hub" && !demoMode) renderHub();
+    return true;
+  }
+
+  function loadAllChapterScripts(bust) {
+    const stamp = bust ? Date.now() : "1";
+    const promises = CHAPTER_SLOTS.map(slot => new Promise(resolve => {
+      if (chapters[slot.id] && !bust) {
+        fileStatus[slot.id] = "loaded";
+        return resolve();
+      }
+      const old = document.querySelector(`script[data-ws-ch="${slot.id}"]`);
+      if (old) old.remove();
+      const s = document.createElement("script");
+      s.src = `${slot.file}?v=${stamp}`;
+      s.async = true;
+      s.setAttribute("data-ws-ch", slot.id);
+      s.onload = () => {
+        if (!chapters[slot.id]) fileStatus[slot.id] = "error";
+        resolve();
+      };
+      s.onerror = () => {
+        if (!chapters[slot.id]) fileStatus[slot.id] = "missing";
+        resolve();
+      };
+      document.head.appendChild(s);
+    }));
+    return Promise.all(promises).then(() => {
+      if (!demoMode && state.screen === "hub") renderHub();
+    });
+  }
+
+  /* ===== PUBLIC API ===== */
+  window.WS_ENGINE = {
+    version: "2.0.0",
+    registerChapter,
+    getState: () => clone(curState()),
+    getLoadedChapters: () => Object.keys(chapters),
+    utils: { esc, fmtText, toast }
+  };
+
+  if (Array.isArray(window.WS_CHAPTERS_QUEUE)) {
+    window.WS_CHAPTERS_QUEUE.forEach(registerChapter);
+    window.WS_CHAPTERS_QUEUE.length = 0;
+  }
+
+  /* ===== SVG BANNERS (13 PRESETS) ===== */
+  function renderBanner(preset, locText, timeText) {
+    const p = preset || "default";
+    let svg = "";
+    if (p === "beacon_room" || p === "archive_vault") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#101217"/>
+        <path d="M50,160 L50,24 Q300,0 550,24 L550,160 Z" fill="#161920" stroke="rgba(255,255,255,0.06)"/>
+        <rect x="220" y="46" width="160" height="92" rx="6" fill="#0f1116" stroke="#313744"/>
+        <circle class="anim-pulse" cx="250" cy="68" r="3" fill="${p === "beacon_room" ? "#b59a6a" : "#8ea1b8"}"/>
+        <circle class="anim-pulse" cx="268" cy="68" r="3" fill="#8ea1b8"/>
+        <line x1="286" y1="68" x2="354" y2="68" stroke="#3d4554" stroke-width="2"/>
+        <line x1="240" y1="106" x2="360" y2="106" stroke="#2d333f" stroke-width="2"/>
+      </svg>`;
+    } else if (p === "coast_cliff" || p === "terrace_wind") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#12151b"/>
+        <g class="anim-beam"><polygon points="300,58 560,10 560,110" fill="rgba(181,154,106,0.16)"/></g>
+        <ellipse class="anim-drift" cx="220" cy="126" rx="220" ry="22" fill="#20252f" opacity="0.65"/>
+        <path d="M0,142 Q180,112 310,126 T600,136 L600,160 L0,160 Z" fill="#0e1015"/>
+        <line x1="0" y1="128" x2="600" y2="128" stroke="#303642" stroke-width="1.5"/>
+      </svg>`;
+    } else if (p === "storm_blood") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#171113"/>
+        <ellipse class="anim-drift" cx="300" cy="110" rx="260" ry="40" fill="#3a2024" opacity="0.45"/>
+        <polyline class="anim-pulse" points="310,0 294,48 318,52 288,120" fill="none" stroke="#b56168" stroke-width="1.5" opacity="0.6"/>
+        <path d="M0,138 L600,138 L600,160 L0,160 Z" fill="#0d0a0c"/>
+      </svg>`;
+    } else if (p === "intimate_dusk") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#141216"/>
+        <circle cx="300" cy="95" r="78" fill="rgba(181,154,106,0.11)"/>
+        <circle class="anim-pulse" cx="300" cy="95" r="32" fill="rgba(181,154,106,0.08)"/>
+        <rect x="0" y="132" width="600" height="28" fill="#0e0d10"/>
+      </svg>`;
+    } else if (p === "hall_high" || p === "astrea_gate") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#111318"/>
+        <rect x="110" y="18" width="24" height="142" fill="#1b1f27"/>
+        <rect x="288" y="18" width="24" height="142" fill="#1b1f27"/>
+        <rect x="466" y="18" width="24" height="142" fill="#1b1f27"/>
+        <line x1="0" y1="18" x2="600" y2="18" stroke="rgba(255,255,255,0.09)" stroke-width="2"/>
+        <ellipse class="anim-pulse" cx="300" cy="86" rx="120" ry="42" fill="rgba(142,161,184,0.09)"/>
+      </svg>`;
+    } else if (p === "island_dawn" || p === "square_evening") {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#14171f"/>
+        <line x1="0" y1="112" x2="600" y2="112" stroke="rgba(181,154,106,0.28)" stroke-width="1"/>
+        <circle class="anim-pulse" cx="150" cy="84" r="3" fill="#b59a6a"/>
+        <circle class="anim-pulse" cx="450" cy="84" r="3" fill="#b59a6a"/>
+        <rect x="0" y="128" width="600" height="32" fill="#0e1014"/>
+      </svg>`;
+    } else {
+      svg = `<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice">
+        <rect width="600" height="160" fill="#111318"/>
+        <line x1="120" y1="0" x2="120" y2="160" stroke="rgba(255,255,255,0.035)"/>
+        <line x1="300" y1="0" x2="300" y2="160" stroke="rgba(255,255,255,0.035)"/>
+        <line x1="480" y1="0" x2="480" y2="160" stroke="rgba(255,255,255,0.035)"/>
+        <ellipse class="anim-drift" cx="300" cy="128" rx="240" ry="28" fill="#1c2029" opacity="0.55"/>
+        <rect x="0" y="138" width="600" height="22" fill="#0d0f13"/>
+      </svg>`;
+    }
+    return `
+      <div class="banner">
+        ${svg}
+        <div class="banner-meta">
+          ${locText ? `<span class="banner-tag">${esc(locText)}</span>` : "<span></span>"}
+          ${timeText ? `<span class="banner-tag">${esc(timeText)}</span>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  /* ===== WARDROBE SVG SILHOUETTE ===== */
+  function renderSilhouette(st) {
+    const map = allOutfitsMap();
+    const o = map[st.outfit.look] || BASE_OUTFITS.tactical_black;
+    const bala = st.outfit.balaclava;
+    const top = st.outfit.topState;
+    const showWings = st.identity.wings && st.identity.wings !== "no";
+    const jacketCol = o.color || "#1d2128";
+    const bareTorso = top === "off";
+    const scars = bareTorso || o.style === "shirt" || o.style === "tee";
+
+    return `
+      <svg viewBox="0 0 200 210" width="168" height="176" aria-label="Силуэт образа">
+        <rect width="200" height="210" rx="12" fill="#0d0f13"/>
+        ${showWings ? `
+          <path d="M72,96 Q24,52 16,132 Q42,118 72,126 Z" fill="#1a1d24" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+          <path d="M128,96 Q176,52 184,132 Q158,118 128,126 Z" fill="#1a1d24" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>` : ""}
+        <ellipse cx="100" cy="48" rx="22" ry="26" fill="#d7cec4"/>
+        <path d="M77,42 C78,19 122,19 123,42 C117,32 108,28 100,29 C92,28 83,32 77,42 Z" fill="#17191f"/>
+        ${bala === "on"
+          ? `<path d="M79,44 L121,44 L120,64 C114,74 86,74 80,64 Z" fill="#15171c" stroke="#2d333f"/>
+             <rect x="84" y="42" width="32" height="8" rx="3" fill="#d7cec4" opacity="0.92"/>
+             <circle cx="92" cy="46" r="1.8" fill="#6f8091"/><circle cx="108" cy="46" r="1.8" fill="#6f8091"/>`
+          : bala === "neck"
+            ? `<circle cx="92" cy="46" r="1.8" fill="#6f8091"/><circle cx="108" cy="46" r="1.8" fill="#6f8091"/>
+               <line x1="94" y1="60" x2="106" y2="60" stroke="#998b80" stroke-width="1.2"/>
+               <rect x="81" y="69" width="38" height="15" rx="6" fill="#15171c" stroke="#2f3542"/>`
+            : `<circle cx="92" cy="46" r="1.8" fill="#6f8091"/><circle cx="108" cy="46" r="1.8" fill="#6f8091"/>
+               <line x1="94" y1="60" x2="106" y2="60" stroke="#998b80" stroke-width="1.2"/>`
+        }
+        ${bareTorso
+          ? `<path d="M46,104 C50,86 72,80 86,80 L114,80 C128,80 150,86 154,104 L160,192 L134,192 L131,132 L128,192 L72,192 L69,132 L66,192 L40,192 Z" fill="#c9beb4" opacity="0.92"/>
+             <rect x="69" y="160" width="62" height="34" fill="#17191f"/>`
+          : `<path d="M44,104 C48,85 70,79 86,79 L114,79 C130,79 152,85 156,104 L162,192 L134,192 L131,130 L128,192 L72,192 L69,130 L66,192 L38,192 Z" fill="${jacketCol}" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+             ${top === "open"
+               ? `<polygon points="88,79 112,79 107,190 93,190" fill="#2f343e"/>
+                  <line x1="88" y1="79" x2="93" y2="190" stroke="#7d8e99" stroke-width="1.4"/>
+                  <line x1="112" y1="79" x2="107" y2="190" stroke="#7d8e99" stroke-width="1.4"/>`
+               : `<line x1="100" y1="80" x2="100" y2="188" stroke="#7d8e99" stroke-width="1.8" stroke-dasharray="4 3"/>`
+             }`
+        }
+        ${scars ? `
+          <line x1="50" y1="146" x2="60" y2="152" stroke="#9e7f7c" stroke-width="1"/>
+          <line x1="140" y1="150" x2="150" y2="144" stroke="#9e7f7c" stroke-width="1"/>
+        ` : ""}
+      </svg>
+    `;
+  }
+
+  /* ===== BUILT-IN SPOILER-FREE DEMO ===== */
+  const DEMO_CHAPTER = {
+    id: "__demo__",
+    title: "Тест интерфейса",
+    scenes: {
+      demo_1: {
+        title: "Проверка оформления и интерактива",
+        location: "Тестовая комната",
+        time: "Не сюжет",
+        banner: "room_dark",
+        cast: ["roman", "cain", "mimi", "dmitry", "audrey", "malbonte"],
+        blocks: [
+          { type: "p", text: "Это встроенный **тест интерфейса**. Никакие выборы здесь не влияют на настоящую историю и не перезаписывают сохранения." },
+          { type: "wardrobe_note" },
+          { type: "d", who: "cain", text: "Проверка цвета реплики Каина. Открой **Гардероб** сверху и смени образ или балаклаву — блок выше обновится мгновенно." },
+          { type: "d", who: "mimi", text: "Проверка цвета реплики Мими. Нажми на любой чип в ленте **В сцене**, чтобы открыть досье." },
+          { type: "d", who: "dmitry", text: "Проверка цвета реплики Дмитрия. Стиль выделения диалогов можно менять в **Память → Журнал**." },
+          { type: "d", who: "audrey", text: "Проверка цвета реплики Одри. Все отступы рассчитаны под iPhone 15 Safari." },
+          {
+            type: "micro",
+            id: "demo_micro_1",
+            prompt: "Пример микро-выбора прямо внутри сцены:",
+            options: [
+              { id: "a", label: "Проверить раскрытие блока A", sub: "без ухода со сцены", blocks: [{ type: "p", text: "Блок раскрылся прямо на месте. Позиция прокрутки сохранена." }], toast: "Микро-выбор A" },
+              { id: "b", label: "Проверить раскрытие блока B", sub: "с тестовым эффектом", blocks: [{ type: "thought", text: "Это пример внутренней мысли. Она выделяется тихим курсивом и тонкой линией." }], toast: "Микро-выбор B" }
+            ]
+          }
+        ],
+        interactive: {
+          title: "Интерактивная схема (демо)",
+          hint: "Нажми на любую из трёх точек",
+          nodes: [
+            { id: "d1", x: 70,  y: 62, r: 22, label: "A", title: "Точка A", text: "Пример кликабельной зоны на схеме. Посещённые точки помечаются цветом." },
+            { id: "d2", x: 180, y: 62, r: 22, label: "B", title: "Точка B", text: "Крупный радиус нажатия (≥20) удобен для экрана телефона." },
+            { id: "d3", x: 290, y: 62, r: 22, label: "C", title: "Точка C", text: "В настоящих главах такие точки могут добавлять улики и факты в «Дело & Мир»." }
+          ]
+        },
+        choices: [
+          {
+            text: "Недоступный выбор по статам (пример)",
+            statReq: { stat: "authority", min: 5, label: "Авторитет 5" },
+            tag: "Требует: Авторитет 5",
+            next: "demo_1"
+          },
+          { text: "Открыть Гардероб", action: "open_wardrobe" },
+          { text: "Выйти в меню", action: "exit_demo" }
+        ]
+      }
+    }
+  };
+
+  /* ===== DOM REFS ===== */
+  const appEl = document.getElementById("app");
+  const topbarEl = document.getElementById("topbar");
+  const tbTitle = document.getElementById("tbTitle");
+  const tbSub = document.getElementById("tbSub");
+  const progressBar = document.getElementById("progressBar");
+  const backBtn = document.getElementById("backBtn");
+  const wardrobeBtn = document.getElementById("wardrobeBtn");
+  const memoryBtn = document.getElementById("memoryBtn");
+  const hubBtn = document.getElementById("hubBtn");
+  const backdrop = document.getElementById("backdrop");
+  const sheet = document.getElementById("sheet");
+  const sheetTitle = document.getElementById("sheetTitle");
+  const sheetTabs = document.getElementById("sheetTabs");
+  const sheetBody = document.getElementById("sheetBody");
+  const sheetClose = document.getElementById("sheetClose");
+  const manualFileInput = document.getElementById("manualFileInput");
+  const importSaveInput = document.getElementById("importSaveInput");
+
+  /* ===== SHEETS ===== */
+  function openSheet(type, title, showTabs) {
+    activeSheet = type;
+    sheetTitle.textContent = title;
+    sheetTabs.classList.toggle("hidden", !showTabs);
+    renderSheetContent();
+    backdrop.classList.add("open");
+    sheet.classList.add("open");
+  }
+  function closeSheet() {
+    activeSheet = null;
+    backdrop.classList.remove("open");
+    sheet.classList.remove("open");
+  }
+
+  function renderSheetContent() {
+    const st = curState();
+    if (activeSheet === "wardrobe") {
+      const map = allOutfitsMap();
+      sheetBody.innerHTML = `
+        <div class="card-in">
+          <h3>Силуэт</h3>
+          <div class="wardrobe-svg-box">${renderSilhouette(st)}</div>
+        </div>
+        <div class="card-in">
+          <h3>Балаклава</h3>
+          <div class="seg-row">
+            ${[["off","Снята"],["neck","На шее"],["on","Надета"]].map(([k,l]) =>
+              `<button class="seg-btn ${st.outfit.balaclava===k?"active":""}" type="button" data-bala="${k}">${l}</button>`).join("")}
+          </div>
+        </div>
+        <div class="card-in">
+          <h3>Верх</h3>
+          <div class="seg-row">
+            ${[["closed","Собранно"],["open","Расстёгнут"],["off","Без верха"]].map(([k,l]) =>
+              `<button class="seg-btn ${st.outfit.topState===k?"active":""}" type="button" data-top="${k}">${l}</button>`).join("")}
+          </div>
+        </div>
+        <div class="card-in">
+          <h3>Образы</h3>
+          ${Object.values(map).map(o => `
+            <button type="button" class="outfit-item ${st.outfit.look===o.id?"active":""}" data-look="${esc(o.id)}">
+              <div class="outfit-top">
+                <span class="outfit-name">${esc(o.name)}</span>
+                <span style="display:flex;gap:5px;align-items:center;">
+                  ${o.isNew ? `<span class="outfit-new">Новое</span>` : ""}
+                  <span class="outfit-cat">${esc(o.cat || "Образ")}</span>
+                </span>
+              </div>
+              <div class="outfit-desc">${esc(o.desc || "")}</div>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      sheetBody.querySelectorAll("[data-bala]").forEach(b => b.addEventListener("click", () => {
+        st.outfit.balaclava = b.getAttribute("data-bala"); saveAuto(); renderSheetContent(); render(false);
+      }));
+      sheetBody.querySelectorAll("[data-top]").forEach(b => b.addEventListener("click", () => {
+        st.outfit.topState = b.getAttribute("data-top"); saveAuto(); renderSheetContent(); render(false);
+      }));
+      sheetBody.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", () => {
+        st.outfit.look = b.getAttribute("data-look"); saveAuto(); renderSheetContent(); render(false);
+      }));
+    } else if (activeSheet === "memory") {
+      sheetTabs.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === memoryTab));
+      if (memoryTab === "roman") {
+        const prof = computeProfile(st);
+        const s = st.stats;
+        const axis = (title, lk, ll, rk, rl) => {
+          const lv = s[lk] || 0, rv = s[rk] || 0;
+          const pct = (lv + rv === 0) ? 50 : Math.round((lv / (lv + rv)) * 100);
+          return `
+            <div class="axis-row">
+              ${title ? `<div class="axis-sub">${title}</div>` : ""}
+              <div class="axis-head"><span>${ll}: <strong>${lv}</strong></span><span>${rl}: <strong>${rv}</strong></span></div>
+              <div class="dual-bar"><div class="dual-l" style="width:${pct}%"></div><div class="dual-r" style="width:${100-pct}%"></div></div>
+            </div>`;
+        };
+        const idf = st.identity;
+        const wingsLbl = idf.wings === "visible" ? "видны" : idf.wings === "hidden" ? "скрыты" : "нет";
+        sheetBody.innerHTML = `
+          <div class="card-in">
+            <h3>Профиль пути</h3>
+            <div style="font-size:15px;font-weight:650;color:var(--accent);margin-bottom:4px;">${esc(prof.title)}</div>
+            <div style="font-size:13px;line-height:1.48;color:var(--muted);">${esc(prof.desc)}</div>
+          </div>
+          <div class="card-in">
+            <h3>Векторы характера</h3>
+            ${axis("", "detachment", "Отчуждённость", "involvement", "Вовлечённость")}
+            ${axis("", "bloodlust", "Жажда крови", "power", "Свобода власти")}
+            ${axis("Резонанс Баланса", "balance_control", "Контроль", "balance_chaos", "Срыв")}
+            ${axis("Вес имени", "fear", "Страх", "authority", "Авторитет")}
+          </div>
+          <div class="card-in">
+            <h3>Личность</h3>
+            <div class="kv-row"><span class="kv-k">Имя</span><span class="kv-v">${esc(idf.name)}</span></div>
+            <div class="kv-row"><span class="kv-k">Фамилия</span><span class="kv-v">${esc(idf.surname || "не установлена")}</span></div>
+            <div class="kv-row"><span class="kv-k">Отчество</span><span class="kv-v">${esc(idf.patronymic || "не установлено")}</span></div>
+            <div class="kv-row"><span class="kv-k">Дата рождения</span><span class="kv-v">${esc(idf.birthdate || "не установлена")}</span></div>
+            <div class="kv-row"><span class="kv-k">Код / объект</span><span class="kv-v">${esc(idf.code || "не установлен")}</span></div>
+            <div class="kv-row"><span class="kv-k">Происхождение</span><span class="kv-v">${esc(idf.origin || "память стёрта")}</span></div>
+            <div class="kv-row"><span class="kv-k">Крылья</span><span class="kv-v">${wingsLbl}</span></div>
+            <div class="kv-row"><span class="kv-k">Дом</span><span class="kv-v">${esc(idf.home)}</span></div>
+            <div class="kv-row"><span class="kv-k">Статус</span><span class="kv-v">${esc(idf.status)}</span></div>
+            <div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.45;">${esc(idf.appearance)}</div>
+          </div>
+          <div class="card-in">
+            <h3>Отметки пути (${st.marks.length})</h3>
+            ${st.marks.length ? st.marks.map(m => `<div class="kv-row"><span class="kv-v" style="text-align:left;">${esc(m.text)}</span></div>`).join("") : `<div style="font-size:12.5px;color:var(--muted);">Пока нет отметок.</div>`}
+          </div>
+        `;
+      } else if (memoryTab === "heroes") {
+        const list = Object.values(st.chars).filter(c => {
+          if (c.id === "roman") return false;
+          if (heroFilter === "met") return c.met;
+          if (heroFilter === "branches") return c.route === "main_branch" || c.route === "open_branch" || c.route === "fling";
+          if (heroFilter === "friends") return c.route === "friend";
+          return true;
+        });
+        sheetBody.innerHTML = `
+          <div class="seg-row">
+            ${[["all","Все"],["met","Встречены"],["branches","Ветки"],["friends","Дружба"]].map(([k,l]) =>
+              `<button class="seg-btn ${heroFilter===k?"active":""}" type="button" data-hf="${k}">${l}</button>`).join("")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${list.map(c => `
+              <button type="button" class="hero-item" data-doc="${c.id}">
+                <div class="hero-top">
+                  <span class="hero-name" style="color:${c.color}">${esc(c.name)}</span>
+                  <span style="display:flex;gap:5px;align-items:center;">
+                    ${!c.alive ? `<span class="hero-badge dead">погиб(ла)</span>` : ""}
+                    ${prefs.showRouteTags ? `<span class="hero-badge">${esc(c.routeLabel)}</span>` : ""}
+                  </span>
+                </div>
+                <div class="hero-meta">
+                  <span>${esc(c.met ? c.group : "Ещё не встречен(а)")}</span>
+                  <span>${c.met ? `Отношения: ${c.rel}` : "—"}</span>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        sheetBody.querySelectorAll("[data-hf]").forEach(b => b.addEventListener("click", () => {
+          heroFilter = b.getAttribute("data-hf"); renderSheetContent();
+        }));
+        sheetBody.querySelectorAll("[data-doc]").forEach(b => b.addEventListener("click", () => {
+          activeDossierId = b.getAttribute("data-doc");
+          openSheet("dossier", st.chars[activeDossierId].name, false);
+        }));
+      } else if (memoryTab === "world") {
+        sheetBody.innerHTML = `
+          <div class="card-in">
+            <h3>Улики и факты (${st.clues.length})</h3>
+            ${st.clues.length ? st.clues.map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--border);"><div style="font-size:13px;font-weight:600;color:var(--text);">${esc(c.title)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(c.text)}</div></div>`).join("") : `<div style="font-size:12.5px;color:var(--muted);">Улик пока нет.</div>`}
+          </div>
+          <div class="card-in">
+            <h3>Базовый канон мира</h3>
+            <div style="font-size:12.8px;line-height:1.55;color:var(--muted);">
+              • Отдельный остров-город, еда и ресурсы в достатке.<br>
+              • У Романа и мужчин отряда — отдельные дома.<br>
+              • Девушки и Пилеон живут в отдельном корпусе.<br>
+              • Донован мертва.
+            </div>
+          </div>
+        `;
+      } else {
+        sheetBody.innerHTML = `
+          <div class="card-in">
+            <h3>Чтение и отображение</h3>
+            <div class="set-row"><span>Шрифт</span><div class="seg-row">
+              <button class="seg-btn ${prefs.font==="sans"?"active":""}" type="button" id="optSans">Sans</button>
+              <button class="seg-btn ${prefs.font==="serif"?"active":""}" type="button" id="optSerif">Serif</button>
+            </div></div>
+            <div class="set-row"><span>Размер (${prefs.size}px)</span><div class="seg-row">
+              <button class="seg-btn" type="button" id="optSdec">A−</button>
+              <button class="seg-btn" type="button" id="optSinc">A+</button>
+            </div></div>
+            <div class="set-row"><span>Диалоги</span><div class="seg-row">
+              ${[["off","Выкл"],["line","Линия"],["tint","Фон"]].map(([k,l]) => `<button class="seg-btn ${prefs.dialogueStyle===k?"active":""}" type="button" data-ds="${k}">${l}</button>`).join("")}
+            </div></div>
+            <div class="set-row"><label class="chk-lbl"><input type="checkbox" id="optHints" ${prefs.showStatHints?"checked":""}><span>Подсказки статов на выборах</span></label></div>
+            <div class="set-row"><label class="chk-lbl"><input type="checkbox" id="optRoutes" ${prefs.showRouteTags?"checked":""}><span>Метки веток у героев</span></label></div>
+            <div class="set-row"><label class="chk-lbl"><input type="checkbox" id="optSound" ${prefs.soundOn?"checked":""}><span>Тихий фон ветра (Web Audio)</span></label></div>
+          </div>
+          <div class="card-in">
+            <h3>Файлы глав (${Object.values(fileStatus).filter(x=>x==="loaded").length} / 21)</h3>
+            <div class="diag-grid">
+              ${CHAPTER_SLOTS.map(sl => `<div class="diag-cell ${fileStatus[sl.id]}"><span>${sl.code}</span><span>${fileStatus[sl.id]==="loaded"?"OK":fileStatus[sl.id]==="error"?"ERR":"—"}</span></div>`).join("")}
+            </div>
+          </div>
+          <div class="card-in">
+            <h3>Журнал решений (${st.log.length})</h3>
+            ${st.log.length ? `<ul style="margin:0;padding-left:16px;font-size:12px;color:var(--muted);line-height:1.5;">${st.log.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div style="font-size:12.5px;color:var(--muted);">Пока пусто.</div>`}
+          </div>
+          <button class="btn-secondary btn-danger" type="button" id="optResetAll">Начать историю заново</button>
+        `;
+        document.getElementById("optSans").addEventListener("click", () => { prefs.font="sans"; savePrefs(); applyVisualPrefs(); renderSheetContent(); });
+        document.getElementById("optSerif").addEventListener("click", () => { prefs.font="serif"; savePrefs(); applyVisualPrefs(); renderSheetContent(); });
+        document.getElementById("optSdec").addEventListener("click", () => { prefs.size=Math.max(13.5, Math.round((prefs.size-1)*2)/2); savePrefs(); applyVisualPrefs(); renderSheetContent(); });
+        document.getElementById("optSinc").addEventListener("click", () => { prefs.size=Math.min(22, Math.round((prefs.size+1)*2)/2); savePrefs(); applyVisualPrefs(); renderSheetContent(); });
+        sheetBody.querySelectorAll("[data-ds]").forEach(b => b.addEventListener("click", () => { prefs.dialogueStyle=b.getAttribute("data-ds"); savePrefs(); applyVisualPrefs(); renderSheetContent(); }));
+        document.getElementById("optHints").addEventListener("change", e => { prefs.showStatHints=e.target.checked; savePrefs(); render(false); });
+        document.getElementById("optRoutes").addEventListener("change", e => { prefs.showRouteTags=e.target.checked; savePrefs(); });
+        document.getElementById("optSound").addEventListener("change", e => { setSound(e.target.checked); });
+        document.getElementById("optResetAll").addEventListener("click", () => {
+          state = createFreshState(); undoStack = []; demoMode = false; saveAuto(); closeSheet(); render(true); toast("Прогресс сброшен");
+        });
+      }
+    } else if (activeSheet === "dossier") {
+      const c = st.chars[activeDossierId];
+      if (!c) return closeSheet();
+      sheetBody.innerHTML = `
+        <div class="card-in">
+          <h3>Профиль</h3>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <span class="cast-dot" style="--c:${c.color};width:42px;height:42px;font-size:14px;">${esc(c.mono)}</span>
+            <div>
+              <div style="font-size:17px;font-weight:650;color:${c.color};">${esc(c.name)} ${!c.alive?`<span class="hero-badge dead">погиб(ла)</span>`:""}</div>
+              <div style="font-size:12px;color:var(--muted);">${esc(c.met ? c.group : "Ещё не встречен(а)")}</div>
+            </div>
+          </div>
+          ${prefs.showRouteTags ? `<div class="kv-row"><span class="kv-k">Линия</span><span class="kv-v">${esc(c.routeLabel)}</span></div>` : ""}
+          ${c.id !== "roman" ? `<div class="kv-row"><span class="kv-k">Отношения</span><span class="kv-v">${c.met ? c.rel : "—"}</span></div>` : ""}
+          ${c.romanceState ? `<div class="kv-row"><span class="kv-k">Статус</span><span class="kv-v">${esc(c.romanceState)}</span></div>` : ""}
+        </div>
+        <div class="card-in">
+          <h3>Заметки</h3>
+          ${c.notes.length ? c.notes.map(n => `<div style="font-size:13px;line-height:1.48;color:var(--text);margin-bottom:6px;">• ${esc(n)}</div>`).join("") : `<div style="font-size:12.5px;color:var(--muted);">${c.id==="roman" ? esc(st.identity.appearance) : "Пока нет записей."}</div>`}
+        </div>
+      `;
+    } else if (activeSheet === "saves") {
+      const slots = getSlots();
+      sheetBody.innerHTML = `
+        <div class="card-in">
+          <h3>Ручные слоты (3)</h3>
+          ${[0,1,2].map(i => {
+            const sl = slots[i];
+            const info = sl ? `${sl.state.chapterId || "меню"} · ${new Date(sl.ts).toLocaleString("ru-RU")}` : "Пусто";
+            return `<div class="slot-row">
+              <div class="slot-head"><strong>Слот ${i+1}</strong><span style="color:var(--muted);">${esc(info)}</span></div>
+              <div class="slot-btns">
+                <button class="btn-secondary" type="button" data-save-slot="${i}">Сохранить</button>
+                <button class="btn-secondary" type="button" data-load-slot="${i}" ${sl?"":"disabled"}>Загрузить</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="card-in">
+          <h3>Резервная копия файлом</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn-secondary" type="button" id="expJsonBtn">Экспорт .json</button>
+            <button class="btn-secondary" type="button" id="impJsonBtn">Импорт .json</button>
+          </div>
+        </div>
+        <div class="card-in">
+          <h3>Код сейва / прогресс</h3>
+          <textarea class="code-ta" id="saveCodeTa" placeholder="Вставьте код сейва для загрузки или нажмите «Скопировать прогресс для чата»"></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <button class="btn-secondary" type="button" id="copyCodeBtn">Код сейва</button>
+            <button class="btn-secondary" type="button" id="loadCodeBtn">Загрузить код</button>
+          </div>
+          <button class="btn-primary" type="button" id="copyChatBtn" style="margin-top:8px;">Скопировать прогресс для чата</button>
+        </div>
+      `;
+      sheetBody.querySelectorAll("[data-save-slot]").forEach(b => b.addEventListener("click", () => {
+        const i = Number(b.getAttribute("data-save-slot"));
+        const arr = getSlots();
+        arr[i] = { ts: Date.now(), state: clone(state), undo: undoStack.slice(-20) };
+        saveSlots(arr); renderSheetContent(); toast("Сохранено в слот " + (i+1));
+      }));
+      sheetBody.querySelectorAll("[data-load-slot]").forEach(b => b.addEventListener("click", () => {
+        const i = Number(b.getAttribute("data-load-slot"));
+        const sl = getSlots()[i];
+        if (!sl) return;
+        state = hydrateState(sl.state); undoStack = sl.undo || []; demoMode = false;
+        saveAuto(); closeSheet(); render(true); toast("Загружен слот " + (i+1));
+      }));
+      document.getElementById("expJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ v: 2, ts: Date.now(), state }, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "white-stone-save.json";
+        a.click();
+        toast("Файл сейва создан");
+      });
+      document.getElementById("impJsonBtn").addEventListener("click", () => importSaveInput.click());
+      document.getElementById("copyCodeBtn").addEventListener("click", () => {
+        const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        document.getElementById("saveCodeTa").value = code;
+        copyText(code, ok => toast(ok ? "Код скопирован" : "Выделите код вручную"));
+      });
+      document.getElementById("loadCodeBtn").addEventListener("click", () => {
+        try {
+          const val = document.getElementById("saveCodeTa").value.trim();
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(val))));
+          state = hydrateState(parsed); demoMode = false; saveAuto(); closeSheet(); render(true); toast("Сейв загружен");
+        } catch (e) { toast("Неверный код сейва"); }
+      });
+      document.getElementById("copyChatBtn").addEventListener("click", () => {
+        const s = state.stats;
+        const summary = [
+          `[ПРОГРЕСС · Белый камень · ${state.chapterId || "меню"}]`,
+          `Статы: Отчуждённость ${s.detachment} | Вовлечённость ${s.involvement} · Жажда крови ${s.bloodlust} | Свобода власти ${s.power} · Контроль ${s.balance_control} | Срыв ${s.balance_chaos} · Страх ${s.fear} | Авторитет ${s.authority}`,
+          `Пройдено глав: ${state.completedChapters.join(", ") || "нет"}`,
+          `Улики: ${state.clues.map(c => c.title).join(", ") || "нет"}`,
+          `Флаги: ${state.flags.join(", ") || "нет"}`
+        ].join("\n");
+        document.getElementById("saveCodeTa").value = summary;
+        copyText(summary, ok => toast(ok ? "Прогресс скопирован" : "Скопируйте из окна выше"));
+      });
+    } else if (activeSheet === "chapter_confirm") {
+      const slot = CHAPTER_SLOTS.find(s => s.id === pendingChapterId);
+      if (!slot) return closeSheet();
+      sheetBody.innerHTML = `
+        <div class="card-in">
+          <h3>Глава ${esc(slot.code)}</h3>
+          <div style="font-size:13.5px;color:var(--muted);line-height:1.5;margin-bottom:14px;">Запустить файл <strong>${esc(slot.file.slice(2))}</strong> с первой сцены?</div>
+          <button class="btn-primary" type="button" id="confirmStartCh">Открыть главу ${esc(slot.code)}</button>
+        </div>
+      `;
+      document.getElementById("confirmStartCh").addEventListener("click", () => {
+        closeSheet(); startChapter(pendingChapterId);
+      });
+    }
+  }
+
+  /* ===== NAVIGATION ===== */
+  function startChapter(chId) {
+    const ch = chapters[chId];
+    if (!ch) return toast("Файл главы не загружен");
+    demoMode = false;
+    state.chapterId = chId;
+    state.sceneId = ch.startScene || Object.keys(ch.scenes)[0];
+    state.screen = "scene";
+    saveAuto();
+    render(true);
+  }
+
+  function startDemo() {
+    demoMode = true;
+    demoState = createFreshState();
+    demoState.screen = "scene";
+    demoState.chapterId = "__demo__";
+    demoState.sceneId = "demo_1";
+    demoUndo = [];
+    render(true);
+  }
+
+  /* ===== RENDER: HUB ===== */
+  function renderHub() {
+    topbarEl.classList.add("hidden");
+    const loadedCount = CHAPTER_SLOTS.filter(s => fileStatus[s.id] === "loaded").length;
+    const pct = Math.round((loadedCount / CHAPTER_SLOTS.length) * 100);
+    const hasActive = state.chapterId && chapters[state.chapterId] && state.screen !== "hub";
+    const ch1Ready = !!chapters["ch01"];
+
+    const groupHtml = (label, actNum) => {
+      const cells = CHAPTER_SLOTS.filter(s => s.act === actNum).map(sl => {
+        const isDone = state.completedChapters.includes(sl.id);
+        const isAct = state.chapterId === sl.id;
+        const st = fileStatus[sl.id];
+        let cls = st, lbl = st === "loaded" ? "загружена" : st === "error" ? "ошибка" : "ожидает";
+        if (isDone) { cls = "done"; lbl = "пройдена"; }
+        else if (isAct && st === "loaded") { cls = "active"; lbl = "в процессе"; }
+        return `<button type="button" class="ch-cell ${cls}" data-ch="${sl.id}" ${st!=="loaded"?"disabled":""}>
+          <span class="code">${sl.code}</span>
+          <span class="st">${lbl}</span>
+        </button>`;
+      }).join("");
+      return `<div class="act-group"><p class="act-label">${label}</p><div class="ch-grid">${cells}</div></div>`;
+    };
+
+    appEl.innerHTML = `
+      <section class="hub-wrap fade-in">
+        <div class="hub-card">
+          <p class="hub-kicker">Модульная новелла</p>
+          <h1 class="hub-title">БЕЛЫЙ КАМЕНЬ</h1>
+          <p class="hub-sub">Интерактивная новелла · 20 глав и Эпилог</p>
+
+          <div class="files-bar">
+            <div class="files-bar-head"><span>Файлы глав</span><strong>Загружено ${loadedCount} из 21</strong></div>
+            <div class="files-track"><div class="files-fill" style="width:${pct}%"></div></div>
+          </div>
+
+          <div class="hub-stack">
+            ${hasActive ? `<button type="button" class="btn-primary" id="hubCont">Продолжить (${esc(state.chapterId.toUpperCase())})</button>` : ""}
+            <button type="button" class="${hasActive?"btn-secondary":"btn-primary"}" id="hubStart" ${ch1Ready?"":"disabled"}>Начать историю</button>
+            ${!ch1Ready ? `<p class="btn-caption">Загрузи файл ch01.js на GitHub</p>` : ""}
+            <button type="button" class="btn-secondary" id="hubDemo">Проверить интерфейс</button>
+          </div>
+
+          ${groupHtml("Акт I", 1)}
+          ${groupHtml("Акт II", 2)}
+          ${groupHtml("Акт III", 3)}
+          ${groupHtml("Эпилог", 4)}
+
+          <div class="hub-tools">
+            <button type="button" class="btn-secondary" id="hubRefresh">Обновить файлы</button>
+            <button type="button" class="btn-secondary" id="hubWardrobe">Гардероб</button>
+            <button type="button" class="btn-secondary" id="hubMemory">Память</button>
+            <button type="button" class="btn-secondary" id="hubSaves">Сохранения</button>
+          </div>
+          <div class="manual-link-wrap">
+            <button type="button" class="link-btn" id="hubManual">Загрузить .js вручную</button>
+          </div>
+        </div>
+      </section>
+    `;
+
+    const cBtn = document.getElementById("hubCont");
+    if (cBtn) cBtn.addEventListener("click", () => { demoMode = false; state.screen = "scene"; render(true); });
+    document.getElementById("hubStart").addEventListener("click", () => startChapter("ch01"));
+    document.getElementById("hubDemo").addEventListener("click", startDemo);
+    document.getElementById("hubRefresh").addEventListener("click", () => {
+      toast("Проверяю файлы..."); loadAllChapterScripts(true);
+    });
+    document.getElementById("hubWardrobe").addEventListener("click", () => openSheet("wardrobe", "Гардероб", false));
+    document.getElementById("hubMemory").addEventListener("click", () => openSheet("memory", "Память", true));
+    document.getElementById("hubSaves").addEventListener("click", () => openSheet("saves", "Сохранения", false));
+    document.getElementById("hubManual").addEventListener("click", () => manualFileInput.click());
+
+    appEl.querySelectorAll("[data-ch]").forEach(btn => btn.addEventListener("click", () => {
+      pendingChapterId = btn.getAttribute("data-ch");
+      openSheet("chapter_confirm", "Запуск главы", false);
+    }));
+  }
+
+  /* ===== RENDER: SCENE ===== */
+  function renderBlocks(blocks, st) {
+    if (!Array.isArray(blocks)) return "";
+    return blocks.map(b => {
+      if (typeof b === "string") return `<p class="narration">${fmtText(b)}</p>`;
+      if (!b || !checkCond(b.if, st)) return "";
+      const txt = typeof b.textFn === "function" ? b.textFn(st, { wardrobeNote: () => wardrobeNoteText(st) }) : (b.text || "");
+      switch (b.type) {
+        case "p": return `<p class="narration">${fmtText(txt)}</p>`;
+        case "d": {
+          const ch = st.chars[b.who] || { name: b.who || "", color: "#8ea1b8" };
+          return `<div class="dialogue" style="--d-color:${ch.color}"><div class="dialogue-who">${esc(ch.name)}${b.tone?` <span class="tone">(${esc(b.tone)})</span>`:""}</div><div class="dialogue-text">${fmtText(txt)}</div></div>`;
+        }
+        case "thought": return `<p class="thought">${fmtText(txt)}</p>`;
+        case "sfx": return `<div class="sfx">${esc(txt)}</div>`;
+        case "transition": return `<div class="transition">${esc(txt || "·")}</div>`;
+        case "wardrobe_note": return `<p class="wardrobe-note">${esc(wardrobeNoteText(st))}</p>`;
+        case "clue": {
+          if (b.id && !st.clues.some(x => x.id === b.id)) {
+            st.clues.push({ id: b.id, title: b.title || b.id, text: b.text || "", group: b.group || "" });
+            if (!demoMode) saveAuto();
+            toast("Улика: " + (b.title || b.id));
+          }
+          return `<div class="event-card"><div class="event-kicker">Улика</div><div class="event-title">${esc(b.title || "")}</div><div class="event-text">${fmtText(b.text || "")}</div></div>`;
+        }
+        case "reveal": {
+          const tk = "rev_" + b.field + "_" + b.value;
+          if (!st.triggeredBlocks[tk]) {
+            st.triggeredBlocks[tk] = true;
+            if (b.field) st.identity[b.field] = b.value;
+            if (!demoMode) saveAuto();
+            toast("Открыто: " + (b.label || b.field));
+          }
+          return `<div class="event-card"><div class="event-kicker">${esc(b.label || "Открытие")}</div><div class="event-title">${esc(b.value)}</div>${b.text?`<div class="event-text">${fmtText(b.text)}</div>`:""}</div>`;
+        }
+        case "mark": {
+          if (b.id && !st.marks.some(x => x.id === b.id)) {
+            st.marks.push({ id: b.id, text: b.text || b.id });
+            if (!demoMode) saveAuto();
+            toast("Отметка пути");
+          }
+          return `<div class="event-card"><div class="event-kicker">Отметка пути</div><div class="event-text">${fmtText(b.text || "")}</div></div>`;
+        }
+        case "trigger": {
+          if (b.id && !st.triggeredBlocks[b.id]) {
+            st.triggeredBlocks[b.id] = true;
+            applyEffects(b.effects, st);
+            if (!demoMode) saveAuto();
+          }
+          return "";
+        }
+        case "micro": {
+          const pickedId = st.microChoices[b.id];
+          if (pickedId) {
+            const opt = (b.options || []).find(o => o.id === pickedId);
+            return `<div class="micro-box"><div class="micro-picked">Выбрано: ${esc(opt ? opt.label : "")}</div><div class="micro-body">${opt ? renderBlocks(opt.blocks, st) : ""}</div></div>`;
+          }
+          return `<div class="micro-box">
+            <div class="micro-prompt">${esc(b.prompt || "")}</div>
+            <div class="micro-opts">
+              ${(b.options || []).map(o => `<button type="button" class="micro-btn" data-micro="${esc(b.id)}" data-opt="${esc(o.id)}">${esc(o.label)}${o.sub?`<span class="sub">${esc(o.sub)}</span>`:""}</button>`).join("")}
+            </div>
+          </div>`;
+        }
+        default: return "";
+      }
+    }).join("");
+  }
+
+  function renderScene() {
+    const st = curState();
+    const ch = demoMode ? DEMO_CHAPTER : chapters[st.chapterId];
+    if (!ch) { state.screen = "hub"; return renderHub(); }
+    const scIds = Object.keys(ch.scenes);
+    const scIdx = Math.max(0, scIds.indexOf(st.sceneId));
+    const sc = ch.scenes[st.sceneId] || ch.scenes[scIds[0]];
+
+    topbarEl.classList.remove("hidden");
+    tbTitle.textContent = demoMode ? "Тест интерфейса" : `Гл. ${ch.id.replace("ch","").toUpperCase()} · ${scIdx+1}/${scIds.length}`;
+    tbSub.textContent = sc.title || "";
+    progressBar.style.width = `${Math.round(((scIdx + 1) / scIds.length) * 100)}%`;
+    backBtn.disabled = curUndo().length === 0;
+
+    const castHtml = (sc.cast || []).map(id => {
+      const c = st.chars[id];
+      if (!c) return "";
+      return `<button type="button" class="cast-chip" style="--c:${c.color}" data-doc="${c.id}">
+        <span class="cast-dot">${esc(c.mono)}</span>
+        <span><span class="cast-name">${esc(c.name)}</span><span class="cast-sub">${esc(c.alive ? c.group : "погиб(ла)")}</span></span>
+      </button>`;
+    }).join("");
+
+    let hsHtml = "";
+    if (sc.interactive && Array.isArray(sc.interactive.nodes)) {
+      const iv = sc.interactive;
+      const doneCount = iv.nodes.filter(n => st.inspectedNodes[n.id]).length;
+      const last = st.inspectedNodes["__last_" + st.sceneId];
+      const lastNode = iv.nodes.find(n => n.id === last);
+      hsHtml = `<div class="hotspot-card">
+        <div class="hotspot-head"><span class="hotspot-title">${esc(iv.title || "Схема")}</span><span class="hotspot-count">${doneCount}/${iv.nodes.length}</span></div>
+        ${iv.hint ? `<p class="hotspot-hint">${esc(iv.hint)}</p>` : ""}
+        <svg class="hotspot-svg" viewBox="0 0 360 124">
+          <rect x="10" y="10" width="340" height="104" rx="8" fill="none" stroke="rgba(142,161,184,0.22)" stroke-dasharray="4 3"/>
+          ${iv.nodes.map(n => {
+            const done = !!st.inspectedNodes[n.id];
+            return `<g class="hs-node" data-hs="${esc(n.id)}">
+              <circle cx="${n.x}" cy="${n.y}" r="${Math.max(20, n.r||22)}" fill="${done?"rgba(127,166,146,0.22)":"rgba(142,161,184,0.14)"}" stroke="${done?"#7fa692":"#8ea1b8"}" stroke-width="1.5"/>
+              <text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="#e4e6eb" font-size="12" font-weight="600">${esc(n.label)}</text>
+            </g>`;
+          }).join("")}
+        </svg>
+        ${lastNode ? `<div class="hotspot-info"><div class="hotspot-info-title">${esc(lastNode.title)}</div><div class="hotspot-info-text">${fmtText(lastNode.text)}</div></div>` : ""}
+      </div>`;
+    }
+
+    const choices = (sc.choices || []).filter(chItem => {
+      if (chItem.flagReq && !st.flags.includes(chItem.flagReq)) return false;
+      if (chItem.flagHide && st.flags.includes(chItem.flagHide)) return false;
+      return true;
+    });
+
+    const choicesHtml = choices.map((c, idx) => {
+      const locked = c.statReq && (st.stats[c.statReq.stat] || 0) < c.statReq.min;
+      const showTag = prefs.showStatHints && c.tag;
+      return `<button type="button" class="choice-btn ${locked?"locked":""}" data-choice="${idx}" ${locked?"disabled":""}>
+        ${showTag ? `<span class="choice-tag">${esc(c.tag)}</span>` : ""}
+        <span class="choice-text">${esc(c.text)}</span>
+      </button>`;
+    }).join("");
+
+    appEl.innerHTML = `
+      <article class="fade-in">
+        ${demoMode ? `<div class="demo-pill">ТЕСТ ИНТЕРФЕЙСА · НЕ СЮЖЕТ</div>` : ""}
+        ${renderBanner(sc.banner, sc.location, sc.time)}
+        ${castHtml ? `<div class="cast-strip">${castHtml}</div>` : ""}
+        <header class="scene-head">
+          <p class="scene-kicker">${demoMode ? "Песочница" : esc(ch.title || ch.id)}</p>
+          <h1 class="scene-title">${esc(sc.title || "")}</h1>
+        </header>
+        <div class="prose">${renderBlocks(sc.blocks, st)}</div>
+        ${hsHtml}
+        <div class="choices-wrap">
+          <p class="choices-label">Выбор</p>
+          <div class="choices-list">${choicesHtml}</div>
+        </div>
+      </article>
+    `;
+
+    appEl.querySelectorAll("[data-doc]").forEach(b => b.addEventListener("click", () => {
+      activeDossierId = b.getAttribute("data-doc");
+      openSheet("dossier", st.chars[activeDossierId].name, false);
+    }));
+
+    appEl.querySelectorAll("[data-micro]").forEach(b => b.addEventListener("click", () => {
+      const mid = b.getAttribute("data-micro"), oid = b.getAttribute("data-opt");
+      const block = (sc.blocks || []).find(x => x && x.type === "micro" && x.id === mid);
+      const opt = block && (block.options || []).find(o => o.id === oid);
+      if (!opt) return;
+      const y = window.scrollY;
+      pushUndo();
+      st.microChoices[mid] = oid;
+      applyEffects(opt.effects, st);
+      if (opt.toast) toast(opt.toast);
+      if (!demoMode) saveAuto();
+      render(false);
+      window.scrollTo({ top: y });
+    }));
+
+    appEl.querySelectorAll("[data-hs]").forEach(g => g.addEventListener("click", () => {
+      const nid = g.getAttribute("data-hs");
+      const node = sc.interactive.nodes.find(n => n.id === nid);
+      if (!node) return;
+      const y = window.scrollY;
+      if (!st.inspectedNodes[nid]) {
+        pushUndo();
+        st.inspectedNodes[nid] = true;
+        applyEffects(node.effects, st);
+        if (node.toast) toast(node.toast);
+      }
+      st.inspectedNodes["__last_" + st.sceneId] = nid;
+      if (!demoMode) saveAuto();
+      render(false);
+      window.scrollTo({ top: y });
+    }));
+
+    appEl.querySelectorAll("[data-choice]").forEach(b => b.addEventListener("click", () => {
+      const c = choices[Number(b.getAttribute("data-choice"))];
+      if (!c) return;
+      if (c.action === "open_wardrobe") return openSheet("wardrobe", "Гардероб", false);
+      if (c.action === "exit_demo") { demoMode = false; render(true); return; }
+      pushUndo();
+      applyEffects(c.effects, st);
+      if (c.toast) toast(c.toast);
+      if (c.next === "NEXT_CHAPTER" || (c.effects && c.effects.chapterEnd)) {
+        if (!demoMode) {
+          if (!st.completedChapters.includes(st.chapterId)) st.completedChapters.push(st.chapterId);
+          st.screen = "chapter_end";
+          saveAuto();
+        }
+      } else if (c.next) {
+        st.sceneId = c.next;
+        if (!demoMode) saveAuto();
+      }
+      render(true);
+    }));
+  }
+
+  function renderChapterEnd() {
+    topbarEl.classList.remove("hidden");
+    tbTitle.textContent = "Финал главы";
+    tbSub.textContent = state.chapterId ? state.chapterId.toUpperCase() : "";
+    progressBar.style.width = "100%";
+    backBtn.disabled = undoStack.length === 0;
+
+    const idx = CHAPTER_SLOTS.findIndex(s => s.id === state.chapterId);
+    const nextSlot = idx >= 0 && idx < CHAPTER_SLOTS.length - 1 ? CHAPTER_SLOTS[idx + 1] : null;
+    const nextReady = nextSlot && !!chapters[nextSlot.id];
+
+    appEl.innerHTML = `
+      <section class="fade-in">
+        <div class="end-card">
+          <p class="hub-kicker">Глава завершена</p>
+          <h1 class="scene-title" style="margin-bottom:6px;">Итог этапа</h1>
+          <div class="end-stats">
+            <div class="end-stat-box"><div class="end-stat-lbl">Улики</div><div class="end-stat-val">${state.clues.length}</div></div>
+            <div class="end-stat-box"><div class="end-stat-lbl">Отметки пути</div><div class="end-stat-val">${state.marks.length}</div></div>
+            <div class="end-stat-box"><div class="end-stat-lbl">Решений</div><div class="end-stat-val">${state.log.length}</div></div>
+            <div class="end-stat-box"><div class="end-stat-lbl">Глав пройдено</div><div class="end-stat-val">${state.completedChapters.length} / 21</div></div>
+          </div>
+          <div class="hub-stack" style="margin-bottom:0;">
+            ${nextReady
+              ? `<button class="btn-primary" type="button" id="endNext">Перейти к ${esc(nextSlot.code)}</button>`
+              : nextSlot
+                ? `<button class="btn-primary" type="button" disabled>Следующая глава (${esc(nextSlot.file.slice(2))}) ещё не загружена</button>`
+                : `<button class="btn-primary" type="button" id="endHub">Вернуться в меню</button>`
+            }
+            <button class="btn-secondary" type="button" id="endSave">Сохранения / резервная копия</button>
+            <button class="btn-secondary" type="button" id="endHub2">В меню глав</button>
+          </div>
+        </div>
+      </section>
+    `;
+    const nb = document.getElementById("endNext");
+    if (nb) nb.addEventListener("click", () => startChapter(nextSlot.id));
+    document.getElementById("endSave").addEventListener("click", () => openSheet("saves", "Сохранения", false));
+    document.getElementById("endHub2").addEventListener("click", () => { state.screen = "hub"; saveAuto(); render(true); });
+    const eh = document.getElementById("endHub");
+    if (eh) eh.addEventListener("click", () => { state.screen = "hub"; saveAuto(); render(true); });
+  }
+
+  function render(scrollTop) {
+    const y = window.scrollY;
+    applyVisualPrefs();
+    if (demoMode) renderScene();
+    else if (state.screen === "scene") renderScene();
+    else if (state.screen === "chapter_end") renderChapterEnd();
+    else renderHub();
+    if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: y });
+  }
+
+  /* ===== EVENTS ===== */
+  backBtn.addEventListener("click", performUndo);
+  wardrobeBtn.addEventListener("click", () => openSheet("wardrobe", "Гардероб", false));
+  memoryBtn.addEventListener("click", () => openSheet("memory", "Память", true));
+  hubBtn.addEventListener("click", () => { demoMode = false; state.screen = "hub"; saveAuto(); render(true); });
+  backdrop.addEventListener("click", closeSheet);
+  sheetClose.addEventListener("click", closeSheet);
+  sheetTabs.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+    memoryTab = btn.getAttribute("data-tab"); renderSheetContent();
+  }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+  manualFileInput.addEventListener("change", e => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          new Function(String(r.result))();
+          toast("Загружен: " + file.name);
+        } catch (err) {
+          toast("Ошибка в файле: " + file.name);
+        }
+        render(false);
+      };
+      r.readAsText(file);
+    });
+    e.target.value = "";
+  });
+
+  importSaveInput.addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(String(r.result));
+        state = hydrateState(parsed.state || parsed);
+        demoMode = false;
+        saveAuto(); closeSheet(); render(true); toast("Сейв импортирован");
+      } catch (err) { toast("Не удалось прочитать .json"); }
+    };
+    r.readAsText(file);
+    e.target.value = "";
+  });
+
+  /* ===== BOOT ===== */
+  loadPrefs();
+  loadAuto();
+  state.screen = "hub";
+  render(false);
+  loadAllChapterScripts(true);
+})();
+</script>
+</body>
+</html>
